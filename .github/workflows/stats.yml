@@ -1,0 +1,49 @@
+name: Player stats
+
+on:
+  schedule:
+    - cron: "0 11 * * *" # 06:00 en Lima
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["tools/**"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: player-stats
+  cancel-in-progress: true
+
+jobs:
+  stats:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Dependencias
+        run: pip install pillow==11.3.0 pytest==8.4.1
+
+      - name: Tests
+        run: cd tools && python -m pytest -q
+
+      - name: Generar tarjeta
+        env:
+          GH_TOKEN: ${{ secrets.STATS_TOKEN || secrets.GITHUB_TOKEN }}
+        run: python tools/stats_github.py "${{ github.repository_owner }}"
+
+      - name: Commit si cambió
+        run: |
+          if git diff --quiet -- assets/github-stats.svg; then
+            echo "Sin cambios"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/github-stats.svg
+          git commit -m "chore(stats): actualizar player stats"
+          git push

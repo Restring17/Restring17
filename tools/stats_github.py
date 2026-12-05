@@ -40,6 +40,7 @@ query($login: String!) {
 
 SEMANAS = 53
 MAX_LENGUAJES = 5
+EXCLUIR = {"HTML", "CSS", "Makefile"}  # marcado y build, no habilidades
 
 
 @dataclass
@@ -83,6 +84,8 @@ def procesar(respuesta: dict, fecha: str) -> Datos:
     for repo in repos["nodes"]:
         for arista in repo["languages"]["edges"]:
             nombre = arista["node"]["name"]
+            if nombre in EXCLUIR:
+                continue
             tamanos[nombre] = tamanos.get(nombre, 0) + arista["size"]
     total = sum(tamanos.values()) or 1
     top = sorted(tamanos.items(), key=lambda kv: (-kv[1], kv[0]))[:MAX_LENGUAJES]

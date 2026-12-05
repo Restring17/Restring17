@@ -86,3 +86,14 @@ def test_render_paleta_y_fondo():
 def test_render_sin_lenguajes_ni_actividad():
     svg = render(_datos(lenguajes=[], niveles=[], racha=0, contribuciones=0))
     assert svg.startswith("<svg")
+
+
+def test_procesar_excluye_html_y_css():
+    respuesta = _respuesta([1])
+    respuesta["data"]["user"]["repositories"]["nodes"][0]["languages"]["edges"] += [
+        {"size": 900, "node": {"name": "HTML"}},
+        {"size": 900, "node": {"name": "CSS"}},
+    ]
+    datos = procesar(respuesta, fecha="2026-12-05")
+    assert [n for n, _ in datos.lenguajes] == ["PYTHON", "JAVA"]
+    assert sum(p for _, p in datos.lenguajes) == 100.0
